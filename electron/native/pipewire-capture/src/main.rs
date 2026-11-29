@@ -783,6 +783,9 @@ fn run<W: Write>(
     // picker has been answered.
     let mut armed = false;
     let mut cursor: Option<CursorState> = None;
+    // The sprite of a cursor whose stream the shm retry retired: its position
+    // is stale, but a bitmapless event from the new stream still shows it.
+    let mut retained_asset: Option<String> = None;
     let mut known_assets: HashSet<String> = HashSet::new();
     let mut pending_asset: Option<CursorAsset> = None;
     // Wall-clock ms at which the pw_stream last reached `streaming` (mutter began
@@ -857,7 +860,7 @@ fn run<W: Write>(
                 }
                 crop_wait_since = None;
                 streaming_since = None;
-                cursor = None;
+                retained_asset = cursor.take().and_then(|state| state.asset_id);
                 consecutive_drops = 0;
                 // Its audio rings outlive it through `audio_sources`. A pause
                 // closed them; reopen them before it goes, or a Resume that lands
@@ -1590,7 +1593,9 @@ fn run<W: Write>(
                             cursor = Some(CursorState {
                                 x: event.x,
                                 y: event.y,
-                                asset_id: cursor.and_then(|state| state.asset_id),
+                                asset_id: cursor
+                                    .and_then(|state| state.asset_id)
+                                    .or_else(|| retained_asset.take()),
                             });
                         }
                     }
@@ -1598,7 +1603,9 @@ fn run<W: Write>(
                     cursor = Some(CursorState {
                         x: event.x,
                         y: event.y,
-                        asset_id: cursor.and_then(|state| state.asset_id),
+                        asset_id: cursor
+                            .and_then(|state| state.asset_id)
+                            .or_else(|| retained_asset.take()),
                     });
                 }
 
