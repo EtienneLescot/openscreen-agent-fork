@@ -1,0 +1,27 @@
+﻿diff --git a/src/components/ai-edition/VirtualPreview.playback.test.tsx b/src/components/ai-edition/VirtualPreview.worker-proof.test.tsx
+index a234def0..8a637e34 100644
+--- a/src/components/ai-edition/VirtualPreview.playback.test.tsx
++++ b/src/components/ai-edition/VirtualPreview.worker-proof.test.tsx
+@@ -411,6 +411,22 @@ describe("VirtualPreview imported audio tracks", () => {
+ 		expect(audioEl.getAttribute("src")).toBe("file:///tmp/vo.mp3");
+ 	});
+ 
++	it("sets imported audio muted before the first play call", () => {
++		const { video, audioEl, update } = mountWithAudio();
++		expect(audioEl.paused).toBe(true);
++		update(true);
++		expect(audioEl.muted).toBe(true);
++		const probe = vi.spyOn(audioEl, "play").mockImplementation(() => {
++			expect(audioEl.muted).toBe(true);
++			return Promise.resolve();
++		});
++		video.play();
++		video.seekTo(3);
++		tick();
++		tick();
++		expect(probe).toHaveBeenCalled();
++	});
++
+ 	it("mutes imported audio before the next frame without changing its level", () => {
+ 		const { video, audioEl, update } = mountWithAudio();
+ 		video.play();

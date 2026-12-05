@@ -1,0 +1,16 @@
+﻿# Verification of OpenScreen PR #1730
+
+Head: `0d7ec370377bfe836bf27961c2ab0d873d2c0402`. PR base and local merge base: `dcc56c7146358910b16f09a2d71a6f06309acbc0`. #1730 precedes #1732.
+
+## Automated checks
+
+- The exact-head CI Test job passed on run attempt 2. The prior head `6042898` failed with an unhandled Sonner timeout after LaunchWindow teardown. The failure did not recur in the exact-head CI Test job or in the local targeted runs. [Current Test job](https://github.com/getopenscreen/openscreen/actions/runs/47525746761/job/145692109801) · [Prior CI](https://github.com/getopenscreen/openscreen/actions/runs/47494612250)
+- Lint, both typechecks, Build, Swift capture tests, Windows compositor check and all three diagnostic bundle jobs passed. At the final snapshot for this report, Linux and both macOS compositor tests and CodeRabbit were still running. All three prior review threads were resolved. GitHub reported REVIEW_REQUIRED, and the latest posted review identified `6042898`. [Exact-head CI](https://github.com/getopenscreen/openscreen/actions/runs/47525746761) · [Diagnostic bundles](https://github.com/getopenscreen/openscreen/actions/runs/47525746732) · [PR](https://github.com/getopenscreen/openscreen/pull/1730)
+- Windows local targeted Vitest, using Node 24.14.0/npm 11.1.0 instead of the pinned versions and npm ci with lifecycle scripts disabled: 191 passed across LaunchWindow, NewEditorShell voiceover, AddAudioLayerDialog and VirtualPreview playback. The base LaunchWindow suite separately passed 121/121 using the same dependency tree, with identical lockfiles. The first local invocation hit a resource error, so the successful runs used one worker.
+- Mock coverage exercised microphone selection and persistence, stale device fallback, monitor restoration, and pausing playing imported audio on detachment with either mute state. A temporary copy of VirtualPreview.playback.test.tsx added the attached probe and asserted that the imported element was muted while paused and at the first play call. The initial probe accidentally called its own mock recursively. The corrected probe observed the mute property and returned a resolved promise. These tests use simulated media.
+
+## Missing real-app proof
+
+Reviewed the contributor's PR description, conversation, review threads and evidence on the linked issue. The Windows smoke uses a synthetic microphone and provides no exact-head real capture, voiceover and export artifact. Found no equivalent exact-head macOS or Linux artifact. Windows, macOS and Linux physical mic selection and restoration after stop and cancel remain unverified in a real capture-to-export flow.
+
+Inspected the repo's desktop checklist and performance harness. The desktop pass and preview benchmark need the graphical application. The CLI export benchmark uses the Electron export runner. Under the mission's no-graphical-app and no-computer-use rule, no desktop was used or leased, and no app or benchmark was launched. Reference export pixel identity, same-instant preview/export agreement and base/head export time and preview FPS within 5% remain unmeasured, including the heavy case. Frame time, seek latency, CPU/GPU and dropped frames are unavailable.
