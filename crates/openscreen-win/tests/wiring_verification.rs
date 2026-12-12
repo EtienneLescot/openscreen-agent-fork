@@ -2,6 +2,7 @@
 
 use openscreen_core::document::create_empty_document;
 use openscreen_core::scene::{build_scene_description, SceneOutput};
+use openscreen_core::surface::ViewportRect;
 use openscreen_win::audio_wasapi::SharedAudioMixerState;
 use openscreen_win::theme::ThemeMode;
 use openscreen_win::ui_model::{
@@ -15,11 +16,15 @@ fn viewport_pixel_diff_ratio(
     b: &[u8],
     stride_w: u32,
     height: u32,
-    x0: f32,
-    y0: f32,
-    vw: f32,
-    vh: f32,
+    viewport: ViewportRect,
 ) -> f64 {
+    let ViewportRect {
+        x: x0,
+        y: y0,
+        width: vw,
+        height: vh,
+        ..
+    } = viewport;
     let sx = (x0.round().max(0.0) as u32).min(stride_w.saturating_sub(1));
     let sy = (y0.round().max(0.0) as u32).min(height.saturating_sub(1));
     let ex = ((x0 + vw).round().max(0.0) as u32).min(stride_w);
@@ -76,9 +81,9 @@ fn fallback_wallpaper_controls_mutate_viewport_pixels() {
         .expect("render color");
 
     let vp = layout1.viewport;
-    let d14 = viewport_pixel_diff_ratio(&px_wp1, &px_wp4, 960, 600, vp.x, vp.y, vp.width, vp.height);
-    let d4g = viewport_pixel_diff_ratio(&px_wp4, &px_grad, 960, 600, vp.x, vp.y, vp.width, vp.height);
-    let dgc = viewport_pixel_diff_ratio(&px_grad, &px_col, 960, 600, vp.x, vp.y, vp.width, vp.height);
+    let d14 = viewport_pixel_diff_ratio(&px_wp1, &px_wp4, 960, 600, vp);
+    let d4g = viewport_pixel_diff_ratio(&px_wp4, &px_grad, 960, 600, vp);
+    let dgc = viewport_pixel_diff_ratio(&px_grad, &px_col, 960, 600, vp);
 
     assert!(d14 > 0.05, "wallpaper1 vs wallpaper4 must change viewport pixels (got {d14:.4})");
     assert!(d4g > 0.05, "wallpaper4 vs gradient must change viewport pixels (got {d4g:.4})");
@@ -170,7 +175,7 @@ fn compositor_bridge_visual_controls_mutate_stage_pixels() {
         let (next_px, _) = gpu
             .render_to_bgra_pixels(1280, 720, 96.0, &state)
             .unwrap_or_else(|e| panic!("render failed on {label}: {e:#}"));
-        let diff = viewport_pixel_diff_ratio(&prev, &next_px, 1280, 720, vp.x, vp.y, vp.width, vp.height);
+        let diff = viewport_pixel_diff_ratio(&prev, &next_px, 1280, 720, vp);
         assert!(
             diff > min_diff,
             "mutation `{label}` must visibly change compositor viewport pixels (diff={diff:.5}, expected>{min_diff:.5})"
