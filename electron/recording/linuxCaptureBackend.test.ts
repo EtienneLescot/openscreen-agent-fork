@@ -81,6 +81,39 @@ describe("X11 source resolution", () => {
 			windowId: 12345,
 		});
 	});
+	it.each([
+		["66", 0],
+		["1347546436", 1920],
+	])("selects the reported X11 display with truncated id %s", (displayId, x) => {
+		const monitors = [
+			{ ...displays[0], id: 2_785_062_953_156_674 },
+			{ ...displays[1], id: 8_695_433_221_238_084 },
+		];
+		expect(resolveX11CaptureSource({ id: "screen:42:0", display_id: displayId }, monitors)).toEqual(
+			{ kind: "display", x, y: 0, width: 1920, height: 1080 },
+		);
+	});
+	it("matches a truncated id with its high bit set as unsigned", () => {
+		const monitors = [displays[0], { ...displays[1], id: 0x1_8000_0000 }];
+		expect(
+			resolveX11CaptureSource({ id: "screen:42:0", display_id: "2147483648" }, monitors),
+		).toMatchObject({ x: 1920 });
+	});
+	it("prefers an exact id over a truncated match", () => {
+		const monitors = [{ ...displays[0], id: 0x1_0000_0009 }, displays[1]];
+		expect(resolveX11CaptureSource({ id: "screen:42:0", display_id: "9" }, monitors)).toMatchObject(
+			{ x: 1920 },
+		);
+	});
+	it("rejects ambiguous truncated ids", () => {
+		const monitors = [
+			{ ...displays[0], id: 0x1_0000_0009 },
+			{ ...displays[1], id: 0x2_0000_0009 },
+		];
+		expect(() => resolveX11CaptureSource({ id: "screen:42:0", display_id: "9" }, monitors)).toThrow(
+			"The selected X11 display is no longer available.",
+		);
+	});
 	it("translates a monitor left of the primary into X11 root coordinates", () => {
 		const arranged = [displays[0], { ...displays[1], bounds: { ...displays[1].bounds, x: -1920 } }];
 		expect(resolveX11CaptureSource({ id: "screen:7:0", display_id: "7" }, arranged)).toMatchObject({
